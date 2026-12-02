@@ -633,7 +633,7 @@ export async function runMarketPriceRefresh(opts?: {
   const { data: rows, error } = await admin
     .from("deals")
     .select(
-      "id, target_ticker, target_exchange, target_country, status, currency, current_price, offer_total_per_share",
+      "id, target_ticker, target_exchange, target_country, status, currency, current_price, offer_total_per_share, counterparty_ticker, offer_cash_per_share, offer_exchange_ratio",
     );
   if (error) {
     console.error("[refreshMarketPrices] deals query failed:", error.message);
@@ -648,6 +648,9 @@ export async function runMarketPriceRefresh(opts?: {
     currency: string | null;
     current_price: number | null;
     offer_total_per_share: number | null;
+    counterparty_ticker: string | null;
+    offer_cash_per_share: number | null;
+    offer_exchange_ratio: number | null;
   };
   const dealRows = (rows ?? []) as DealRow[];
 
@@ -699,9 +702,18 @@ export async function runMarketPriceRefresh(opts?: {
     };
   }
 
-  const prices = await refreshMarketPrices(
-    requests.map((r) => ({ ticker: r.ticker, exchange: r.exchange })),
+  // Stock / mixed deals: the offer moves with the acquirer's share price,
+  // so fetch the acquirer too and recompute offer = cash + ratio × price.
+  const stockDeals = dealRows.filter(
+    (r) => r.counterparty_ticker && r.offer_exchange_ratio && dealTier(r) !== "cold",
   );
+  const acquirerTickers = Array.from(new Set(stockDeals.map((r) => r.counterparty_ticker as string)));
+  const prices = await refreshMarketPrices([
+    ...requests.map((r) => ({ ticker: r.ticker, exchange: r.exchange })),
+    ...acquirerTickers
+      .filter((t) => !requests.some((r) => r.ticker === t))
+      .map((t) => ({ ticker: t, exchange: "US" as ExchangeHint })),
+  ]);
   console.log(`[refreshMarketPrices] got ${prices.size}/${requests.length} prices back`);
 
   // Diagnostic: which tickers didn't resolve on ANY provider? Group by
@@ -765,6 +777,21 @@ export async function runMarketPriceRefresh(opts?: {
       continue;
     }
     updated++;
+  }
+
+  for (const row of stockDeals) {
+    const acq = prices.get(row.counterparty_ticker as string);
+    if (!acq || (acq.currency ?? "USD").toUpperCase() !== (row.currency ?? "USD").toUpperCase()) continue;
+    const stock = Math.round((row.offer_exchange_ratio as number) * acq.price * 10000) / 10000;
+    const total = Math.round(((row.offer_cash_per_share ?? 0) + stock) * 10000) / 10000;
+    const { error: upErr } = await admin
+      .from("deals")
+      .update({ offer_stock_per_share: stock, offer_total_per_share: total })
+      .eq("id", row.id);
+    if (upErr) {
+      console.error(`[refreshMarketPrices] offer update failed ${row.id}: ${upErr.message}`);
+      errors++;
+    }
   }
 
   console.log(
