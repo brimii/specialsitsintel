@@ -204,6 +204,11 @@ GRANT SELECT             ON deal_updates TO authenticated;
 GRANT INSERT             ON deal_updates TO authenticated;
 GRANT USAGE,SELECT       ON SEQUENCE deal_updates_id_seq TO authenticated;
 
+-- Server code uses the service_role key: it needs explicit grants too
+-- (missing them gives 42501 permission denied).
+GRANT ALL                ON deals, deal_updates TO service_role;
+GRANT USAGE,SELECT       ON SEQUENCE deals_id_seq, deal_updates_id_seq TO service_role;
+
 -- ─────────────────────────────────────────────────────────────────
 -- 6. Trigger: auto-touch updated_at on every UPDATE
 -- ─────────────────────────────────────────────────────────────────
