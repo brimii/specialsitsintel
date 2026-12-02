@@ -1,3 +1,6 @@
+-- ⚠ SUPERSEDED by 0007_migrate_legacy_deals.sql — DO NOT RUN (it wipes
+-- the existing deals). 0007 contains the same schema without the data loss.
+
 -- Migration 0005 — rebuild deals from scratch
 --
 -- Decisions (per user, 2026-11-12):

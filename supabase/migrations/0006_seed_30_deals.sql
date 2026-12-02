@@ -1,3 +1,7 @@
+-- ⚠ SUPERSEDED by 0007_migrate_legacy_deals.sql — DO NOT RUN.
+-- Kept for reference only. 0007 migrates the 82 real US deals instead of
+-- seeding these 30 knowledge-based (partly outdated) rows.
+
 -- Migration 0006 — seed 30 active US event-driven deals.
 --
 -- Run this AFTER migration 0005 so the schema is in place.
