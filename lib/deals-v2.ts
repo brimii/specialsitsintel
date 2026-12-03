@@ -32,8 +32,8 @@ export function isActiveStatus(s: string | null | undefined): boolean {
 // locked US-only per CLAUDE.md phase 1 decision.
 function isUsDeal(d: Deal): boolean {
   if (d.target_country === "US" || d.target_country === "USA") return true;
-  const ex = d.target_exchange?.toUpperCase();
-  return ex === "NYSE" || ex === "NASDAQ" || ex === "AMEX";
+  const ex = d.target_exchange?.toUpperCase() ?? "";
+  return /NYSE|NASDAQ|AMEX|CBOE/.test(ex);
 }
 
 const hasSupabase = Boolean(

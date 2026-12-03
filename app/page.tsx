@@ -6,6 +6,11 @@ import { ALERTS as STATIC_ALERTS } from "./data/content";
 // Reads per request (tier depends on the signed-in user).
 export const dynamic = "force-dynamic";
 
+// Open-access mode (development phase): every visitor sees the full
+// deal universe without logging in. Set OPEN_ACCESS=false in Vercel to
+// restore tier gating before going commercial.
+const OPEN_ACCESS = process.env.OPEN_ACCESS !== "false";
+
 const hasSupabase = Boolean(
   process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
 );
@@ -14,7 +19,9 @@ export default async function Home() {
   // Tier resolved server-side; deals are tier-filtered before the
   // response payload crosses to the browser.
   let tier: Tier = "free";
-  if (hasSupabase) {
+  if (OPEN_ACCESS) {
+    tier = "enterprise";
+  } else if (hasSupabase) {
     const supabase = await createClient();
     const {
       data: { user },
