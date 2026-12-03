@@ -31,6 +31,14 @@
 
 6. **Alerts** : static daily pour l'instant (`ALERTS` dans `app/data/content.ts`). Real-time plus tard si besoin.
 
+### Critères de sélection des deals (décision user 2026-12-03)
+
+- **Cible** cotée sur une bourse US (NYSE / Nasdaq / NYSE American), deal toujours en cours, annoncé en 2026.
+- **Acquéreur coté** (n'importe quelle bourse), market cap ≥ **1 Md$**. Exclus : PE / privés / SPAC / cibles OTC.
+- **Cas limite** (acquéreur proche ou sous le seuil) : OK **uniquement si le deal est tradable sur les marchés** (cible ET acquéreur cotés). Cette règle de tradabilité vaut pour tous les deals, même les gros.
+- **Aucun champ vide sur le site** : chaque deal doit avoir prix, offre, undisturbed, valeur, régulateurs, phase, proba de close, commentaire, timeline… Ce qui n'est pas trouvable est listé pour revue humaine (garder / enlever).
+- **Accès ouvert pendant le dev** : `OPEN_ACCESS` (défaut = ouvert) → tout visiteur voit tous les deals sans login. Mettre `OPEN_ACCESS=false` dans Vercel pour rétablir le gating par palier avant la commercialisation.
+
 ### Ce qui est SUPPRIMÉ
 
 - **Code pipeline discovery** : `lib/pipeline.ts`, `lib/discovery.ts`, `lib/discovery-eu.ts`, `lib/discovery-apac.ts`, `lib/enrich.ts`, `lib/pdf.ts`
